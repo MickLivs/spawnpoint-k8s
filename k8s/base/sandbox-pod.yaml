@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sandbox
+  namespace: spawnpoint
+  labels:
+    app: sandbox
+spec:
+  runtimeClassName: gvisor
+  restartPolicy: Always
+  containers:
+    - name: sandbox
+      image: ubuntu:24.04
+      command: ["/bin/bash", "-c", "--"]
+      args: ["while true; do sleep 30; done"]
+      resources:
+        requests:
+          cpu: "500m"
+          memory: "1Gi"
+        limits:
+          cpu: "4"
+          memory: "8Gi"
+      volumeMounts:
+        - name: workspace
+          mountPath: /home/dev
+      env:
+        - name: HOME
+          value: /home/dev
+  volumes:
+    - name: workspace
+      persistentVolumeClaim:
+        claimName: sandbox-pvc
+  initContainers:
+    - name: setup
+      image: ubuntu:24.04
+      command: ["/bin/bash", "-c"]
+      args:
+        - |
+          set -e
+          apt-get update -qq
+          apt-get install -y -qq curl git build-essential
+
+          # Node.js via nvm
+          export NVM_DIR=/home/dev/.nvm
+          curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+          source $NVM_DIR/nvm.sh
+          nvm install --lts
+
+          # Claude Code
+          npm install -g @anthropic-ai/claude-code
+
+          # Vercel CLI
+          npm install -g vercel
+
+          echo "Setup complete"
+      volumeMounts:
+        - name: workspace
+          mountPath: /home/dev
+      env:
+        - name: HOME
+          value: /home/dev

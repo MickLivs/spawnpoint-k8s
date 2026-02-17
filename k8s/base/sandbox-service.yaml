@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sandbox
+  namespace: spawnpoint
+spec:
+  selector:
+    app: sandbox
+  ports:
+    - name: dev-server
+      port: 3000
+      targetPort: 3000
+    - name: ssh
+      port: 22
+      targetPort: 22
+  type: ClusterIP
